@@ -2010,6 +2010,9 @@ export type WFCActionRenderIn = 'top' | 'filter-bar' | 'slide-over' | 'footer-sl
 export interface WFCActionFnCallStep {
   type: 'call-step',
   target: string
+  append_values?: Record<string, {
+    value: any
+  }>
 }
 export interface WFCActionFnUpdateSelected {
   type: 'update-selected',
@@ -2416,6 +2419,8 @@ export interface WorkflowRoutinesManageFlow extends WorkflowRoutinesExecutorBase
      * ```
      */
     query: any,
+    /** Se true, grava sem gerar histórico e sem atualizar o updated_at */
+    skip_history?: boolean,
     /** Efeitos colaterais nos registros encontrados */
     effects: {
       condition?: string,
@@ -2477,7 +2482,7 @@ export interface WorkflowRoutinesMakeNotifications extends WorkflowRoutinesExecu
     separate_shipping?: boolean
   }>
 }
-export type WorkflowRoutinesBotExceptions = 'ability-retorization' | 'ability-retorization-external' | 'ability-scheduling'; 
+export type WorkflowRoutinesBotExceptions = 'ability-retorization' | 'ability-retorization-external' | 'ability-scheduling' | 'ability-verify-queue'; 
 export interface WorkflowRoutinesBot extends WorkflowRoutinesExecutorBase {
   type: 'bot',
   exception?: WorkflowRoutinesBotExceptions,
