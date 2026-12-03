@@ -58,3 +58,8 @@ export interface NpsSurveyResponseType{
   client_id: string,
   response: Record<string, any>
 }
+
+export type NpsStatisticsRow = Pick<NpsFlowData,
+  'token' | 'status' | 'name' | 'email' | 'client_id' | 'client_name' | 'category_name' |
+  'survey_id' | 'survey_name' | 'batch_id' | 'batch_code' | 'sent_at' | 'answered_at'
+> & { _id: string };
