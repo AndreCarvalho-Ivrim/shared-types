@@ -337,7 +337,7 @@ export interface StepItemType{
      **/
     queries?: IDynamicEntityQuery[];
   },
-  customData?: StepItemCustomDataSettings | StepItemCustomDataEditableTable | StepItemCustomDataCepAutocomplete | StepItemCustomDataCheckboxInHierarchy | StepItemCustomDataNumberWithUnitOfMeasurement | StepItemCustomDataEditableTableInline | StepItemCustomJson | StepItemCustomDataBudgetIndicator | StepItemCustomDataSpotSellingSummary | StepItemCustomDataSpotSellingEquipments | {
+  customData?: StepItemCustomDataSettings | StepItemCustomDataEditableTable | StepItemCustomDataCepAutocomplete | StepItemCustomDataCheckboxInHierarchy | StepItemCustomDataNumberWithUnitOfMeasurement | StepItemCustomDataEditableTableInline | StepItemCustomJson | StepItemCustomDataBudgetIndicator | StepItemCustomDataSpotSellingSummary | StepItemCustomDataSpotSellingCostTable | {
     mode: '@select-multiple-and-prorating' | '@filter-options' | '@cluster-stores' | '@commercial-calculator' | '@network-array-table',
     settings?: any
   },
@@ -364,8 +364,8 @@ export interface QuickUpdateConfigType{
   additional_params?: Record<string, any>,
 }
 
-export type AvailableCustomItemModeType = '@select-multiple-and-prorating' | '@filter-options' | '@list' | '@editable-table' | '@checkbox-in-hierarchy' | '@link' | '@redirect-to' | '@json' | '@cluster-stores' | '@commercial-calculator' | '@budget-indicator' | '@spot-selling-summary' | '@spot-selling-equipments';
-export const availableCustomItemMode : AvailableCustomItemModeType[] = ['@select-multiple-and-prorating', '@filter-options', '@list', '@editable-table', '@checkbox-in-hierarchy', '@link', '@redirect-to', '@cluster-stores', '@commercial-calculator', '@budget-indicator', '@spot-selling-summary', '@spot-selling-equipments'];
+export type AvailableCustomItemModeType = '@select-multiple-and-prorating' | '@filter-options' | '@list' | '@editable-table' | '@checkbox-in-hierarchy' | '@link' | '@redirect-to' | '@json' | '@cluster-stores' | '@commercial-calculator' | '@budget-indicator' | '@spot-selling-summary' | '@spot-selling-cost-table';
+export const availableCustomItemMode : AvailableCustomItemModeType[] = ['@select-multiple-and-prorating', '@filter-options', '@list', '@editable-table', '@checkbox-in-hierarchy', '@link', '@redirect-to', '@cluster-stores', '@commercial-calculator', '@budget-indicator', '@spot-selling-summary', '@spot-selling-cost-table'];
 export interface StepItemCustomDataSettings{
   mode: '@list',
   settings: {
@@ -533,16 +533,22 @@ export interface StepItemCustomDataSpotSellingSummary{
     people_key: string,
     materials_key: string,
     equipments_key: string,
+    services_key?: string,
     taxes_percent_key: string,
     /** Chave do campo com o valor do faturamento */
     billing_value_key: string
   }
 }
-export interface StepItemCustomDataSpotSellingEquipments{
-  mode: '@spot-selling-equipments',
+export interface StepItemCustomDataSpotSellingCostTable{
+  mode: '@spot-selling-cost-table',
   settings: {
-    start_date_key: string,
-    end_date_key: string,
-    client_vertical_key?: string
+    /** equipments/materials buscam itens da LPU vigente da matriz; free é digitado na linha */
+    variation: 'equipments' | 'materials' | 'free',
+    /** Datas da atividade, usadas para calcular as diárias (equipments) */
+    start_date_key?: string,
+    end_date_key?: string,
+    client_vertical_key?: string,
+    /** Exibe a coluna de quantidade na variação free (default: true) */
+    with_quantity?: boolean
   }
 }
