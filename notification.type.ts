@@ -34,6 +34,7 @@ export interface NotificationType{
   priority?: number,
   owner_id?: string,
   is_hub?: boolean,
+  pinned_until?: Date,
 }
 export interface NotificationPreferenceByType{
   type: NotificationTypeType,
