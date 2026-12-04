@@ -32,6 +32,8 @@ export interface WorkflowType{
   home_icon?: AvailableIcons | null,
   user_id: string,
   payment_status?: 'up-to-date' | 'expired',
+  /** Slug da capa exibida quando o fluxo está bloqueado. */
+  cover?: string,
   active: boolean,
   hidden?: boolean,
   restrict?: boolean,
