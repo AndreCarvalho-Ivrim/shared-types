@@ -28,11 +28,13 @@ export interface NpsBatchType{
   targets: NpsDispatchTarget[],
   total_sent: number,
   sent_at: string,
-  sent_by: string
+  sent_by: string,
+  /** dias que a notificação fica fixa no hub */
+  notification_days?: number
 }
 
 export interface NpsFlowData{
-  token: string,
+  process_number: string,
   status: NpsFlowDataStatus,
   user_id: string,
   name: string,
@@ -60,6 +62,6 @@ export interface NpsSurveyResponseType{
 }
 
 export type NpsStatisticsRow = Pick<NpsFlowData,
-  'token' | 'status' | 'name' | 'email' | 'client_id' | 'client_name' | 'category_name' |
+  'process_number' | 'status' | 'name' | 'email' | 'client_id' | 'client_name' | 'category_name' |
   'survey_id' | 'survey_name' | 'batch_id' | 'batch_code' | 'sent_at' | 'answered_at'
 > & { _id: string };
