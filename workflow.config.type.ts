@@ -1215,7 +1215,8 @@ export interface WorkflowConfigSlasType {
     title: string,
     to: string,
     active?: boolean
-  }[]
+  }[],
+  profile_hierarchy?: WorkflowSlaProfileHierarchy;
 }
 export interface WFConfigSlaNotifyType {
   subject: string,
@@ -1448,6 +1449,12 @@ export interface PublicRoutePost {
     }
   }[],
   use_observer?: boolean
+}
+export interface WorkflowSlaProfileHierarchy {
+  relations: Array<{
+    manager_profile: string;
+    subordinate_profiles: string[];
+  }>;
 }
 export interface WorkflowConfigExceptionView{
   slug: string,
