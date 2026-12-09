@@ -114,6 +114,11 @@ export interface FlowEntitySchemaInfo{
     restricted?: boolean,
     /** Adiciona uma opção no final para adicionar registro na base  informada */
     add_more_options?: boolean,
+    /** Possibilidade de injetar opções (passam pelo filter_condition e pelo toFill) */
+    append_options?: {
+      mode: 'before' | 'after',
+      options: any[]
+    },
     /**
      * String condition, para filtrar os dados do autocomplete. \
      * Para acessar variáveis considere que:

@@ -536,7 +536,9 @@ export interface StepItemCustomDataSpotSellingSummary{
     services_key?: string,
     taxes_percent_key: string,
     /** Chave do campo com o valor do faturamento */
-    billing_value_key: string
+    billing_value_key: string,
+    cbs_percent_key?: string,
+    ibs_percent_key?: string
   }
 }
 export interface StepItemCustomDataSpotSellingCostTable{
