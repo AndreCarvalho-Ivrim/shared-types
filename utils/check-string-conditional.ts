@@ -1436,8 +1436,12 @@ export const handleAndReplaceSyncCodeHelpers = (value: string, data: any) : any 
           if (!param) throw new Error(errorRequiredParam(code));
           const fields = param.split(',').map((field) => field.trim());
 
-          if (fields.length !== 2 || fields.some((field) => !field)) {
-            throw new Error('O codehelper dateDiff exige dois campos: data inicial e data final');
+          if (fields.length < 2 || fields.length > 3 || fields.some((field) => !field)) {
+            throw new Error('O codehelper dateDiff exige data inicial e data final, e aceita um incremento opcional');
+          }
+          const increment = fields[2] !== undefined ? Number(fields[2]) : 0;
+          if (!Number.isFinite(increment)) {
+            throw new Error('O incremento do codehelper dateDiff deve ser numérico');
           }
           const resolveDate = (field: string): Date | null => {
             // Aceita tanto campo quanto @[campo].
@@ -1488,7 +1492,7 @@ export const handleAndReplaceSyncCodeHelpers = (value: string, data: any) : any 
             endDate.getDate()
           );
 
-          returnValue = Math.round((endDay - startDay) / (24 * 60 * 60 * 1000));
+          returnValue = Math.round((endDay - startDay) / (24 * 60 * 60 * 1000)) + increment;
           break;
         }
         default: 

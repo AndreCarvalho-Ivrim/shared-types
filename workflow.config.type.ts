@@ -2003,13 +2003,18 @@ export interface WorkflowSlaOutherField extends Omit<StepSlaType, 'stay'> {
   validity?: {
     available_steps?: string[],
     condition?: string,
-    restriction?: string
+    restriction?: string,
+    /** Utilizado no backend para complementar a query. */
+    query?: Record<string, any>
   }
 }
 export type WFCActionRenderIn = 'top' | 'filter-bar' | 'slide-over' | 'footer-slide-over'
 export interface WFCActionFnCallStep {
   type: 'call-step',
   target: string
+  append_values?: Record<string, {
+    value: any
+  }>
 }
 export interface WFCActionFnUpdateSelected {
   type: 'update-selected',
@@ -2416,6 +2421,8 @@ export interface WorkflowRoutinesManageFlow extends WorkflowRoutinesExecutorBase
      * ```
      */
     query: any,
+    /** Se true, grava sem gerar histórico e sem atualizar o updated_at */
+    skip_history?: boolean,
     /** Efeitos colaterais nos registros encontrados */
     effects: {
       condition?: string,

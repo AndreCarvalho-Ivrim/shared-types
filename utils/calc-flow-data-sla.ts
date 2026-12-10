@@ -81,11 +81,9 @@ export function calcDaysToExpireSla({ step, flowData, workflow, exceptionDays }:
               if (outher.mode === 'stay' && outher.stay) outherDate = moment(outherDate).add(outher.stay, 'days').toDate();
               outherDate.setHours(0, 0, 0, 0);
               
-              const tempDiffInMilliseconds = outherDate.getTime() - currentDate.getTime();
-              const tempOneHourInMilliseconds = 60 * 60 * 1000; // número de milissegundos em uma hora
-              
-              const tempDiffInDays = Math.round(tempDiffInMilliseconds / (tempOneHourInMilliseconds * 24));
-              timeToExpireOutherFields!.push((tempDiffInDays + 1) * -1)
+              const tempDiffInMilliseconds = currentDate.getTime() - outherDate.getTime();
+              const tempDiffInDays = Math.round(tempDiffInMilliseconds / (24 * 60 * 60 * 1000));
+              timeToExpireOutherFields!.push(tempDiffInDays);
             }catch(e){ timeToExpireOutherFields!.push(undefined) }
           }else timeToExpireOutherFields!.push(undefined)
         })
@@ -98,11 +96,17 @@ export function calcDaysToExpireSla({ step, flowData, workflow, exceptionDays }:
       timeToExpireOutherFields = undefined
     }
 
-    const closestToExpiration = !timeToExpireOutherFields || timeToExpireOutherFields.length === 0 ? timeToExpireSla : (timeToExpireOutherFields.filter(
-      (d) => d !== undefined
-    ) as number[]).reduce((acc, curr) => {
-      return Math.max(acc, curr);
-    }, (timeToExpireSla ?? 0));
+    const expirationValues = [
+      timeToExpireSla,
+      ...(timeToExpireOutherFields ?? []),
+    ].filter(
+      (value): value is number =>
+        typeof value === 'number' && Number.isFinite(value),
+    );
+
+    const closestToExpiration = expirationValues.length > 0
+      ? Math.max(...expirationValues)
+      : undefined;
 
     return {
       timeToExpireSla,
