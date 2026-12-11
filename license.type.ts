@@ -11,7 +11,7 @@ export interface AvailableLicenseServiceType{
   title:          string,
   description:    string,
   picture?:       string,
-
+  
   /** Preço por usuário */
   price_per_user?: number,
   /** Preço por convidado */
@@ -26,7 +26,7 @@ export interface AvailableLicenseServiceType{
   price_per_overflow?: number,
   /** Unidade de transbordamento. Válido apenas quando a propriedade [price_per_overflow] for preenchida. */
   overflow_unit?: number,
-
+  
   data?: any,
   created_at: Date,
   updated_at: Date,
