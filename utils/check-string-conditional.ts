@@ -698,7 +698,7 @@ const parseStrcOperatorToMongoDBOperator = (op: StrcOperators, value: string) =>
         'Não á suporte para operadores de maior ou menor na comparação de tamanho do mongodb'
       )
       return { $size: Number(value) };
-    case 'contains': value;
+    case 'contains': return { $regex: value };
     case 'like': return { $regex: value };
     case 'likei': return { $regex: value, $options: 'i' };
     case 'nlike': return { $not: { $regex: value } };
