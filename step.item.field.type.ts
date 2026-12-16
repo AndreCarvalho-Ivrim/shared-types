@@ -338,7 +338,7 @@ export interface StepItemType{
     queries?: IDynamicEntityQuery[];
   },
   customData?: StepItemCustomDataSettings | StepItemCustomDataEditableTable | StepItemCustomDataCepAutocomplete | StepItemCustomDataCheckboxInHierarchy | StepItemCustomDataNumberWithUnitOfMeasurement | StepItemCustomDataEditableTableInline | StepItemCustomJson | StepItemCustomDataBudgetIndicator | StepItemCustomDataSpotSellingSummary | StepItemCustomDataSpotSellingCostTable | {
-    mode: '@select-multiple-and-prorating' | '@filter-options' | '@cluster-stores' | '@commercial-calculator' | '@network-array-table',
+    mode: '@select-multiple-and-prorating' | '@filter-options' | '@cluster-stores' | '@commercial-calculator' | '@network-array-table' | '@consult-ean',
     settings?: any
   },
   /**
@@ -364,7 +364,7 @@ export interface QuickUpdateConfigType{
   additional_params?: Record<string, any>,
 }
 
-export type AvailableCustomItemModeType = '@select-multiple-and-prorating' | '@filter-options' | '@list' | '@editable-table' | '@checkbox-in-hierarchy' | '@link' | '@redirect-to' | '@json' | '@cluster-stores' | '@commercial-calculator' | '@budget-indicator' | '@spot-selling-summary' | '@spot-selling-cost-table';
+export type AvailableCustomItemModeType = '@select-multiple-and-prorating' | '@filter-options' | '@list' | '@editable-table' | '@checkbox-in-hierarchy' | '@link' | '@redirect-to' | '@json' | '@cluster-stores' | '@commercial-calculator' | '@budget-indicator' | '@spot-selling-summary' | '@spot-selling-cost-table' | '@switch' | '@tooltip';
 export const availableCustomItemMode : AvailableCustomItemModeType[] = ['@select-multiple-and-prorating', '@filter-options', '@list', '@editable-table', '@checkbox-in-hierarchy', '@link', '@redirect-to', '@cluster-stores', '@commercial-calculator', '@budget-indicator', '@spot-selling-summary', '@spot-selling-cost-table'];
 export interface StepItemCustomDataSettings{
   mode: '@list',
@@ -536,7 +536,9 @@ export interface StepItemCustomDataSpotSellingSummary{
     services_key?: string,
     taxes_percent_key: string,
     /** Chave do campo com o valor do faturamento */
-    billing_value_key: string
+    billing_value_key: string,
+    cbs_percent_key?: string,
+    ibs_percent_key?: string
   }
 }
 export interface StepItemCustomDataSpotSellingCostTable{
