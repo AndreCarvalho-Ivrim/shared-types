@@ -571,13 +571,16 @@ export interface StepItemCustomDataQuotationMap{
     items_filter?: { key: string, value: string },
     /** Usa row[quantity_key] como quantidade do item e ignora as linhas com valor ≤ 0 */
     quantity_key?: string,
+    /** Mínimo de cotações antes de exigir justificativa de exceção (padrão 3) */
+    min_quotations?: number,
     supplier_autocomplete?: {
       entity: string,
       map: {
         name: string,
         cnpj?: string,
         contact?: string,
-        payment_term?: string
+        payment_term?: string,
+        status?: string
       }
     }
   }
