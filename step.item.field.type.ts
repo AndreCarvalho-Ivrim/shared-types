@@ -582,6 +582,8 @@ export interface StepItemCustomDataQuotationMap{
         payment_term?: string,
         status?: string
       }
-    }
+    },
+    /** Mostra o último preço pago por item (vencedora mais recente da base, por código do estoque ou nome) */
+    last_price?: { entity: string }
   }
 }
