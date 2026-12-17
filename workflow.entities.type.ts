@@ -76,7 +76,9 @@ export interface FlowEntitySchemaInfoRule{
   /** Segue a mesma regra do minDate */
   maxDate?: '@today' | '@now' | '@tomorrow' | string,
   step?: number,
-  hidden?: 'visualization' | 'edition' | 'visualization-and-edition'
+  hidden?: 'visualization' | 'edition' | 'visualization-and-edition',
+  /** Recusa o salvamento se o CPF/CNPJ preenchido não passar na validação dos dígitos */
+  validate_cpf_cnpj?: boolean
 }
 export interface FlowEntitySchemaInfo{
   type: FlowEntitySchemaTypes,
