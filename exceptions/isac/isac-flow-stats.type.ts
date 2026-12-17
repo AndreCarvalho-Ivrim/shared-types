@@ -1,3 +1,5 @@
+import { WorkflowConfigFilterType } from "../../workflow.config.type";
+
 export interface AnalysisGroupColumn{
   /**
    * Key do flow-data ou utilitários:
@@ -11,11 +13,18 @@ export interface AnalysisGroupColumn{
    */
   name: string
   formating?: 'percent'
+  /** Label exibido quando o valor da coluna vier vazio/nulo (ex. agrupamento sem valor definido) */
+  emptyLabel?: string
+}
+export interface IControlQuery {
+  query: Record<string, any>
 }
 interface AnalysisGroupBase {
   key: string,
   title: string,
   columns: AnalysisGroupColumn[],
+  filter?: WorkflowConfigFilterType[],
+  control_query?: IControlQuery
 }
 
 export interface AnalysisGroupQuantityPerStep extends AnalysisGroupBase {

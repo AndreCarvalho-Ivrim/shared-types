@@ -1,11 +1,11 @@
-import { ExternalRequestSchema, FlowEntitySchemaInfo, FlowEntitySubSchema, IntegrationExcelColumnTypeType, PermissionType, StepActionConfirmType, StepItemAttrMaskType, StepItemType, StepSlaType, StepViewTasksType, ThemeColorType } from "."
+import { ExternalRequestSchema, FlowEntityInfo, FlowEntitySchemaInfo, FlowEntitySubSchema, IntegrationExcelColumnTypeType, PermissionType, QuickUpdateConfigType, StepActionConfirmType, StepItemAttrMaskType, StepItemType, StepSlaType, StepViewTasksType, ThemeColorType } from "."
 import { FlowMessageFnCallTrigger } from "./flow_message.type";
 import { AvailableIcons } from "./icon.type";
 import { ReportAnalyticsFormatAndOrTranslate } from "./report.type";
 import { WorkflowConfigRulesType } from "./workflow.config.rules.type";
 import { WorkflowTriggerType, AvailableTriggerEffects, WorkflowIvrimNotes } from "./workflow.config.triggers.type";
 
-export type AvailableServicesType = 'email' | 'whatsapp' | 'sms' | 'chatbot' | 'omie' | 'rds_marketing' | 'ias';
+export type AvailableServicesType = 'email' | 'whatsapp' | 'sms' | 'chatbot' | 'omie' | 'rds_marketing' | 'ias' | 'n8n' | 'clicksign';
 export type AvailableViewModeType = 'kanban' | 'table' | 'dashboard' | 'group' | 'resume' | 'redirect';
 export type WorkflowConfigFilterRefType = '@user.name' | '@user.email' | '@owner.name' | '@owner.email' | '@created_at' | '@step_id' | string
 export interface WorkflowConfigFilterType {
@@ -207,7 +207,9 @@ export type FlowNetworkAppendValues = Record<string, {
    *  _origin: origem (data do wf que fez a conexão) \
    *  _side: utilize para saber em qual lado está fazendo o append, 'target' ou 'origin'
    */
-  condition?: string
+  condition?: string,
+  /** overwrite (default) */
+  mode?: 'overwrite' | 'merge-array'
 }>
 export type FlowNetworkFormatters = 'parseArray' | `stringToObjectArray:${string}`;
 export interface FlowNetworkParams {
@@ -224,13 +226,21 @@ export interface FlowNetworkParams {
   },
   /** 
    * ``` { [data_id]: [target_id] } ``` 
-   * Se usar a notação ``` { ".": "." } ```, ou qualquer variação disso, estará fazendo \
+   * 
+   * - Se usar a notação ``` { ".": "." } ```, ou qualquer variação disso, estará fazendo \
    * referência a raiz do objeto (no caso o flowData.data)
    * 
-   * Caso esteja com a funcionalidade one_to_many, existirá o prefixo ```_parent.``` para \
+   * - Caso esteja com a funcionalidade one_to_many, existirá o prefixo ```_parent.``` para \
    * acessar dados que estão fora do array
    * 
-   * O lado esquerdo do match tem suporte aos codehelpers: \
+   * - É possível adicionar prefixo nas referências, como ```?``` do lado esquerdo para falar que \
+   * o append só será realizado se tiver um valor válido para adicionar, ou +[] do lado direito, para \
+   * falar que a inserção estará fazendo um push nos dados do outro lado no formato de array.
+   * 
+   * - É possível adicionar do lado esquerda ```??``` no meio de duas referências, para adicionar o primeiro \
+   * valor ou o segundo caso o primeiro não seja válido.
+   * 
+   * - O lado esquerdo do match tem suporte aos codehelpers: \
    * 
    * - \@find
    * 
@@ -617,7 +627,34 @@ export interface ConfigViewModeColumnsType {
    */
   translate?: Record<string, string>,
   badge?: ColumnBadgeType,
+  /**
+   * "Edição Rápida" na coluna: o valor da coluna passa a funcionar como um
+   * select — o usuário escolhe uma opção e a alteração é salva no backend com
+   * uma request unitária (sem abrir o registro). Se a coluna também for `badge`,
+   * o badge colorido vira o "gatilho" do select; senão, é o texto do valor.
+   */
+  quick_update?: ColumnQuickUpdateConfigType,
+  /** _id do step */
+  available_steps?: string[]
   data?: any
+}
+export interface ColumnQuickUpdateOptionType{
+  value: string | number,
+  name: string | number,
+  /**
+   * String conditional opcional — a opção só aparece quando satisfeita.
+   */
+  condition?: string,
+  /**
+   * Gates: se alguma `condition` for satisfeita, a opção fica desabilitada
+   * (visível, não selecionável) com a `message` num tooltip.
+   */
+  disabled_if?: { condition: string, message: string }[],
+}
+export interface ColumnQuickUpdateConfigType extends QuickUpdateConfigType{
+  options: ColumnQuickUpdateOptionType[],
+  /** Texto do chip quando ainda não há valor (default: `Selecionar`). */
+  placeholder?: string,
 }
 export interface ColumnBadgeType{
   light?: string[],
@@ -638,6 +675,33 @@ type WorkflowFilterScopeFilter = Record<string, string | {
    */
   value: any
 }>
+export interface WorkflowFilterScopeSearchType {
+  /** Por enquanto só suporta busca em flow-entities. Futuramente pode suportar flow-data etc. */
+  request: 'flow-entities',
+  /** [flow_id, entity_key], já resolvidos em tempo de config (ex: this.getId('workflow'), this.utils.flow_matrix_id) */
+  target: [string, string],
+  /**
+   * Query pra encontrar o(s) registro(s) na entidade alvo. Suporta o \
+   * shortcode \@user_id (id do usuário logado).
+   */
+  query: Record<string, any>,
+  effect: (
+    | { mode: 'fail', error_message: string }
+    | { mode: 'not-found', error_message: string }
+    | {
+      mode: 'success',
+      /**
+       * - find-first: pega o primeiro registro encontrado
+       * - find-last: pega o último registro encontrado
+       * - find-where:<strc>: pega o primeiro registro cuja string-conditional seja verdadeira
+       * - merge: combina todos os registros encontrados, cada campo vira um array com os valores de todos eles
+       */
+      handle_result: 'find-first' | 'find-last' | 'merge' | `find-where:${string}`,
+      /** Mesmo formato do WorkflowFilterScopeFilter, mas os shortcodes @[campo] resolvem contra o resultado da busca */
+      filter: WorkflowFilterScopeFilter
+    }
+  )[]
+}
 export interface WorkflowViewModeFilterScope {
   /**
    * String-conditional, com os hardcodes:
@@ -648,6 +712,7 @@ export interface WorkflowViewModeFilterScope {
    */
   condition?: string,
   filter?: Record<'$or', Array<WorkflowFilterScopeFilter>> | WorkflowFilterScopeFilter,
+  search?: WorkflowFilterScopeSearchType,
   /**
    * Se for true, e a condição for verdadeira, interrompera a validação dos próximos filtros
    */
@@ -656,7 +721,7 @@ export interface WorkflowViewModeFilterScope {
 export interface ViewModeOrderBy{
   ref: string,
   orientation?: 'desc' | 'asc',
-  /** Utilizado apenas quando ViewMode é do tipo kanban e deseja ter um tipo de ordenação diferente por coluna */
+  /** Utilizado quando ViewMode é do tipo kanban ou table e deseja ter um tipo de ordenação diferente por etapa (coluna no kanban) */
   available_steps?: string[]
 }
 export interface WorkflowViewModeBaseSubOptions {
@@ -676,6 +741,7 @@ export interface WorkflowViewModeBase {
   description?: string,
   icon?: AvailableIcons,
   slug: string,
+  hidden?: boolean,
   /** Utilizado apenas nas outras opções do horizontal_menu quando ativas **/
   father_slug?: string,
   order_by?: ViewModeOrderBy | ViewModeOrderBy[],
@@ -706,6 +772,12 @@ export interface WorkflowViewModeBase {
    *  usuário para o step abaixo, a não ser se o target for um stateless_step
    */
   redirect_to_stateless_step?: string
+  /**
+   * Marca este item como a view padrão do `horizontal_menu` do pai: ao abrir o módulo
+   * sem `view_mode`/`_hm` explícito na URL, o executor redireciona pra ele em vez de
+   * cair na aba base. Opcional — sem nenhum item marcado, comportamento é o de sempre.
+   */
+  default_view?: boolean
 }
 export interface KanbanFlagType{
   condition: string,
@@ -744,7 +816,11 @@ export interface WorkflowViewModeKanban extends WorkflowViewModeBase {
      * string: Referência do campo que armazena a imagem customizada do avatar 
      **/
     avatar?: "@creator" | "@owner" | string,
-    content: (ConfigViewModeColumnsType & { available_steps?: string[], condition?: string })[],
+    content: (ConfigViewModeColumnsType & { 
+      /** _id do step */
+      available_steps?: string[],
+      condition?: string
+    })[],
     classNames?: Partial<{ wrapper: string, [key: string]: string }>
   },
   flags?: KanbanFlagType[],
@@ -1052,6 +1128,7 @@ export interface WorkflowAuthTemplateType {
 export type WorkFlowTemplateKeyType = 'first_access' | 'forgot_password';
 
 export interface WorkflowAuthType {
+  origin?: string,
   props: {
     email: string,
     name: string,
@@ -1138,7 +1215,8 @@ export interface WorkflowConfigSlasType {
     title: string,
     to: string,
     active?: boolean
-  }[]
+  }[],
+  profile_hierarchy?: WorkflowSlaProfileHierarchy;
 }
 export interface WFConfigSlaNotifyType {
   subject: string,
@@ -1372,6 +1450,12 @@ export interface PublicRoutePost {
   }[],
   use_observer?: boolean
 }
+export interface WorkflowSlaProfileHierarchy {
+  relations: Array<{
+    manager_profile: string;
+    subordinate_profiles: string[];
+  }>;
+}
 export interface WorkflowConfigExceptionView{
   slug: string,
   title: string,
@@ -1388,6 +1472,7 @@ export interface WorkflowConfigExceptionView{
    * dashboards para verificar se tem permissão personalizada configurada nela.
    */
   is_dashboard?: boolean,
+  is_isac_assistant?: boolean,
   data?: any
 }
 export interface WorkflowConfigVisualManagement {
@@ -1396,9 +1481,26 @@ export interface WorkflowConfigVisualManagement {
   values: string[],
   translate?: Record<string, string>
 }
+export interface ViewModeBadge{
+  slug: string,
+  sub_option?: string,
+  amount: number,
+  tooltip?: string
+}
+export interface WorkflowConfigBadge{
+  condition?: string,
+  type: 'flow' | 'view-mode',
+  keep_filter_scope?: boolean,
+  query: Record<string, any>,
+  tooltip?: {
+    single: string,
+    plural: string
+  }
+}
 export interface WorkflowConfigType {
   actions?: WorkflowConfigActionsType[],
   view_modes?: AvailableViewModesType[],
+  badges?: WorkflowConfigBadge[],
   exception_views?: WorkflowConfigExceptionView[],
   /**
    * A chave é o slug dos view_modes ou "painel-sla" para a tela de sla
@@ -1407,6 +1509,11 @@ export interface WorkflowConfigType {
   open_dialog?: WorkflowConfigOpenDialogType,
   permissions?: ConfigPermissionType,
   menu?: {
+    /**
+     * Usa a sidebar do fluxo informado (mesmos itens e ordem). \
+     * A ordenation deste fluxo passa a definir só a tela inicial.
+     */
+    extends?: WorkflowConfigExtendsType,
     /**
      * Id de todas as configurações que podem gerar botões para acesso no menu. \
      * Abaixo terá um exemplo do prefixo de uma view, entidade, entre outros:
@@ -1425,6 +1532,12 @@ export interface WorkflowConfigType {
   webhooks?: WorkflowWebhookType,
   notifications?: WorkflowConfigNotificationType[],
   integrations?: WorkflowConfigIntegrationsType,
+  calendar?: {
+    /**
+     * @default: client
+     */
+    by: 'client' | 'user',
+  },
   services?: {
     auth?: WorkflowAuthType,
     autocomplete?: WorkflowConfigAutocomplete[],
@@ -1731,6 +1844,17 @@ export interface WorkflowConfigIntegrationsType {
     access_token?: string,
     expires_in?: number
   },
+  n8n?: { base_url: string; token?: string },
+  /** Assinatura digital de contratos */
+  clicksign?: {
+    access_token: string,
+    /** Secret HMAC gerado pelo ClickSign ao cadastrar o webhook, usado pra validar a origem das chamadas */
+    webhook_secret?: string,
+    /** Quando `true` usa `sandbox.clicksign.com`, senão `app.clicksign.com` (produção) */
+    sandbox?: boolean,
+    /** Quando `false` a integração fica desligada */
+    active?: boolean,
+  },
   outhers?: {
     key: string,
     name: string,
@@ -1886,13 +2010,18 @@ export interface WorkflowSlaOutherField extends Omit<StepSlaType, 'stay'> {
   validity?: {
     available_steps?: string[],
     condition?: string,
-    restriction?: string
+    restriction?: string,
+    /** Utilizado no backend para complementar a query. */
+    query?: Record<string, any>
   }
 }
 export type WFCActionRenderIn = 'top' | 'filter-bar' | 'slide-over' | 'footer-slide-over'
 export interface WFCActionFnCallStep {
   type: 'call-step',
   target: string
+  append_values?: Record<string, {
+    value: any
+  }>
 }
 export interface WFCActionFnUpdateSelected {
   type: 'update-selected',
@@ -1965,7 +2094,7 @@ export interface WFActionFnCallTrigger {
   restrictions?: {
     condition: string,
     message: string
-  }[]
+  }[],
   /**
    * - trigger-flow-alert: é obrigatório informar a key do flow-alert e action \
    * que deve ser 'start' (para inicar o listening de um flow-alert) ou 'open' \
@@ -1975,6 +2104,7 @@ export interface WFActionFnCallTrigger {
     condition?: string,
     [key: string]: any
   }>>,
+  prevent_close_current?: boolean
 }
 export interface WFActionFnCallSingleEntity {
   type: 'call-single-entity',
@@ -2041,9 +2171,29 @@ export interface IActionDataSegmentation {
   group_by_step_only?: boolean,
   // available_steps?(string[] : _ids): Faz com que a ação seja válida apenas para as etapas selecionadas
   available_steps: string[],
+  // only_action_keys?(string[] : action.key): Quando definido, restringe a ação múltipla a mostrar apenas os botões da etapa cujo key está nessa lista
+  only_action_keys?: string[],
 }
 export interface IActionDataMultipleAction {
   segmentations: IActionDataSegmentation[],
+}
+export interface IActionDataDeleteDatasNetworkType {
+  /** Caminho no documento atual onde está(ão) o(s) ID(s) relacionado(s) */
+  path: string;
+  canDelete?: boolean;
+  isFinded?: boolean;
+  mode: 'flow_datas' | 'flow_entity_datas';
+  entity_key?: string;
+  /**
+   * Referências que devem ser seguidas a partir do workflow destino.
+   * Aqui a tipagem é recursiva: cada nó pode ter seus próprios filhos.
+   */
+  networks?: IActionDataDeleteDatasNetworkType[];
+}
+
+// Tipo principal: uma lista de referências que serão usadas a partir de um workflow inicial
+export type IActionDataDeleteDatasNetwork = {
+  networks: IActionDataDeleteDatasNetworkType[];
 }
 export interface WorkflowConfigActionsType {
   icon?: 'new' | 'delete' | AvailableIcons, /* [obsoletos]: | 'update' | 'alarm' | 'search' | 'models' */
@@ -2092,6 +2242,7 @@ export interface WorkflowConfigActionsType {
   group_buttons?: WorkflowConfigActionsGroupButtons,
   /**
    * Caso a action seja [multiple-action], utilizar IActionDataMultipleAction
+   * Caso a action seja [delete-datas], utilizar IActionDataDeleteDatasNetwork para mais opções
    */
   data?: any
 }
@@ -2100,9 +2251,26 @@ export interface WorkflowConfigActionsGroupButtons{
   alt: string,
   icon?: AvailableIcons,
 }
+export interface WorkflowConfigExtendsType {
+  flow_id: string
+}
 export interface ConfigPermissionType {
+  /**
+   * Usa 100% as permissões (usuários, grupos e ações) do fluxo informado. \
+   * Com extends, groups e actions ficam vazios e são preenchidos com os do pai na leitura.
+   */
+  extends?: WorkflowConfigExtendsType,
   groups: PermissionType[]
   actions: string[]
+}
+/** Sidebar do fluxo pai, enviada na execução quando o fluxo tem `menu.extends`. */
+export interface WorkflowMenuSourceType {
+  flow_id: string,
+  title: string,
+  config: Pick<WorkflowConfigType, 'view_modes' | 'exception_views' | 'menu' | 'slas' | 'calendar' | 'visual_management' | 'open_dialog'>,
+  entities?: Record<string, FlowEntityInfo>,
+  /** Ações do usuário no fluxo pai */
+  flow_actions_permitted: string[]
 }
 export interface WorkflowRoutinesType {
   view?: {
@@ -2232,7 +2400,11 @@ export interface WfRoutinesManageFlowEventSendWhatsappMessages {
   id?: '@send-whatsapp-messages',
   data?: any
 }
-export type WorkflowRoutinesManageFlowEvent = WfRoutinesManageFlowEventIfmFinalizeTechnicianCalls | WfRoutinesManageFlowEventResetContactStep | WfRoutinesManageFlowEventSendWhatsappMessages;
+export interface WfRoutinesManageFlowEventNotify {
+  id: '@notify',
+  data?: any
+}
+export type WorkflowRoutinesManageFlowEvent = WfRoutinesManageFlowEventIfmFinalizeTechnicianCalls | WfRoutinesManageFlowEventResetContactStep | WfRoutinesManageFlowEventSendWhatsappMessages | WfRoutinesManageFlowEventNotify;
 export interface WorkflowRoutinesManageFlow extends WorkflowRoutinesExecutorBase {
   type: 'manage-flow',
   data: {
@@ -2256,6 +2428,8 @@ export interface WorkflowRoutinesManageFlow extends WorkflowRoutinesExecutorBase
      * ```
      */
     query: any,
+    /** Se true, grava sem gerar histórico e sem atualizar o updated_at */
+    skip_history?: boolean,
     /** Efeitos colaterais nos registros encontrados */
     effects: {
       condition?: string,
@@ -2275,6 +2449,7 @@ export interface WorkflowRoutinesManageFlow extends WorkflowRoutinesExecutorBase
         mode: 'increment' | 'decrement';
         value?: number;
       };
+      handlers?: HandlersType & { path: string }
     }[],
     event_after_all?: WorkflowRoutinesManageFlowEvent[]
   }
@@ -2316,7 +2491,7 @@ export interface WorkflowRoutinesMakeNotifications extends WorkflowRoutinesExecu
     separate_shipping?: boolean
   }>
 }
-export type WorkflowRoutinesBotExceptions = 'ability-retorization' | 'ability-retorization-external' | 'ability-scheduling'; 
+export type WorkflowRoutinesBotExceptions = 'ability-retorization' | 'ability-retorization-external' | 'ability-scheduling' | 'ability-verify-queue'; 
 export interface WorkflowRoutinesBot extends WorkflowRoutinesExecutorBase {
   type: 'bot',
   exception?: WorkflowRoutinesBotExceptions,

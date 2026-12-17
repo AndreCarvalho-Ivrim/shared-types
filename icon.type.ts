@@ -89,6 +89,7 @@ export type AvailableIcons =
   'UnlikeIcon'             | 
   'MobileIcon'             |
   'CollapseIcon'           |
+  'ExpandIcon'             |
   'FilterIcon'             |
   'WorldIcon'              |
   'BullseyeIcon'           |
@@ -126,4 +127,8 @@ export type AvailableIcons =
   'MaintenanceIcon'        |
   'PowerOffIcon'           |
   'UserAltIcon'            |
-  'DatabaseIcon'
+  'DatabaseIcon'           |
+  'PersonAddIcon'          |
+  'PersonSearchIcon'       |
+  'AdsClickIcon'           |
+  'DrawIcon'
