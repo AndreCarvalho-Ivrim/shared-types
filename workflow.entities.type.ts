@@ -78,7 +78,9 @@ export interface FlowEntitySchemaInfoRule{
   step?: number,
   hidden?: 'visualization' | 'edition' | 'visualization-and-edition',
   /** Recusa o salvamento se o CPF/CNPJ preenchido não passar na validação dos dígitos */
-  validate_cpf_cnpj?: boolean
+  validate_cpf_cnpj?: boolean,
+  /** Texto exibido no lugar da URL em campos com mask 'url' */
+  link_label?: string
 }
 export interface FlowEntitySchemaInfo{
   type: FlowEntitySchemaTypes,
