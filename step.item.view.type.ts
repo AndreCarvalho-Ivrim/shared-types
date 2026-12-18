@@ -13,9 +13,11 @@ interface StepViewBaseType{
   is_collapsed?: boolean ,
   rules?: {
     render?: string,
+    /** strc */
+    class_hidden?: string
   }
 }
-export type AvailableStepItemViewTypeType = 'table' | 'group-table' | 'horizontal-table' | 'description' | 'html' | 'redirect' | 'list' | 'markdown' | 'tasks' | 'exception' | 'thumbnail';
+export type AvailableStepItemViewTypeType = 'table' | 'group-table' | 'horizontal-table' | 'description' | 'html' | 'redirect' | 'list' | 'markdown' | 'tasks' | 'timeline' | 'group-views' | 'checklist' | 'exception' | 'thumbnail' | 'notes';
 export const availableStepItemViewTypeFormatted : Record<AvailableStepItemViewTypeType, string> = {
   description: 'Descrição',
   table: 'Tabela',
@@ -26,8 +28,12 @@ export const availableStepItemViewTypeFormatted : Record<AvailableStepItemViewTy
   markdown: 'Markdown',
   html: 'Conteúdo Customizado',
   tasks: 'Tarefas',
+  timeline: 'Timeline',
+  'group-views': 'Grupo de Itens',
+  checklist: 'Checklist',
   exception: 'Exceção',
-  thumbnail: 'Thumbnail'
+  thumbnail: 'Thumbnail',
+  notes: 'Notas'
 };
 export interface StepViewColumnType{
   /** 
@@ -85,7 +91,7 @@ export interface StepViewColumnType{
    */
   data?: any
 }
-export type StepViewType = StepViewTableType | StepViewGroupTableType | StepViewHorizontalTableType | StepViewTasksType | StepViewDescriptionOrHtmlType | StepViewRedirectType | StepViewListType | StepViewMarkdownType | StepViewExceptionType | StepViewThumbnailType;
+export type StepViewType = StepViewTableType | StepViewGroupTableType | StepViewHorizontalTableType | StepViewTasksType | StepViewTimelineType | StepViewGroupViewsType | StepViewChecklistType | StepViewDescriptionOrHtmlType | StepViewRedirectType | StepViewListType | StepViewMarkdownType | StepViewExceptionType | StepViewThumbnailType | StepViewNotesType;
 export type AdditionalTablesType = {
   label: string,
   columns: StepViewColumnType[],
@@ -142,8 +148,9 @@ export interface StepViewTasksType extends StepViewBaseType{
   type: 'tasks',
   /** Id do array de tarefas */
   id: string,
-  /** Id dentro do arrey referenciando o vencimento da tarefa */
+  /** Id dentro do array referenciando o vencimento da tarefa */
   expiration: string,
+  step_id?: string,
   resume: StepViewColumnType[],
   columns: StepViewColumnType[],
   /**
@@ -153,17 +160,121 @@ export interface StepViewTasksType extends StepViewBaseType{
   status: {
     name: string,
     type: ThemeColorType,
-    is_default?: boolean
+    is_default?: boolean,
+    condition?: string
   }[]
   /** Se for required vai mostrar o item mesmo que não haja tasks */
   required?: boolean
+}
+export interface StepViewNotesType extends StepViewBaseType{
+  /**
+   * Para funcionamento correto do item view-tasks, é obrigatório adicionar um id único
+   **/
+  type: 'notes',
+  /** Id do array de notas */
+  id: string,
+  step_id?: string,
+  resume: StepViewColumnType[],
+  columns: StepViewColumnType[],
+  /** Se for required vai mostrar o item mesmo que não haja tasks */
+  required?: boolean
+}
+/**
+ * Zona fixa da entrada da timeline(data, responsável, descrição). Mesma ideia \
+ * do [identifier]/[avatar] no resume do kanban: aponta para o campo do registro \
+ * que alimenta aquela zona, com o rótulo junto.
+ **/
+export interface StepViewTimelineSlotType{
+  /** Id do campo dentro do registro */
+  id: string,
+  /** Rótulo. Sem ele, o valor é exibido sem título */
+  name?: string
+}
+export interface StepViewTimelineType extends StepViewBaseType{
+  type: 'timeline',
+  /** Id do array de registros da timeline */
+  id: string,
+  /**
+   * Habilita a adição manual de registros. Quando desabilitado(default), a \
+   * timeline é somente leitura, sendo alimentada por observers/exceptions.
+   **/
+  addable?: boolean,
+  /**
+   * Etapa que carrega os campos do modal de adição de registros. Os items dela \
+   * devem ser prefixados pelo id do array(ex: history_contracts.description). \
+   * Sem step_id, a adição usa um campo simples de descrição.
+   **/
+  step_id?: string,
+  /** Data exibida no topo da entrada. default: { id: 'created_at' } */
+  date?: StepViewTimelineSlotType,
+  /**
+   * Responsável pela entrada. O valor do [id] é resolvido para o nome do \
+   * usuário. default: { id: 'user_id' }
+   **/
+  responsible?: StepViewTimelineSlotType,
+  /** Texto principal da entrada. default: { id: 'description' } */
+  description?: StepViewTimelineSlotType,
+  /** Campos adicionais exibidos em cada registro, além de data, responsável e descrição */
+  header?: StepViewColumnType[],
+  fields?: StepViewColumnType[],
+  /** Quantidade de registros exibidos por vez, antes do "Ver mais". default: 3 */
+  per_page?: number,
+  /**
+   * Ordenação dos registros. Quando não informado, ordena pelo campo do slot \
+   * [date] de forma decrescente, ou seja, do mais recente para o mais antigo.
+   **/
+  order_by?: {
+    field: string,
+    order: 'asc' | 'desc'
+  },
+  /**
+   * Agrupamento dos registros. Quando não será mantido o formato original
+   **/
+  group_by?: string
+
+  placeholders?: {
+    _empty_history?: string,
+    _trigger_form?: string,
+    description?: string,
+  },
+  /** Caso for falso, e não tiver nenhum registro e não tiver a prop addable ocultara o elemento */
+  required?: boolean
+}
+/**
+ * Agrupa itens sob um único bloco. O [rules.render] é avaliado no próprio \
+ * grupo, então os filhos não precisam saber de render condicional — é o que \
+ * permite usar o grupo como aba, inclusive com views que não tratam render.
+ **/
+export interface StepViewGroupViewsType extends StepViewBaseType{
+  type: 'group-views',
+  /**
+   * Salvo no backend deve estar sempre no formato string[], o formato ItemOrViewOrWidgetOrIntegration[]
+   * é utilizado apenas no SwitchItems.tsx
+   **/
+  views: (ItemOrViewOrWidgetOrIntegration | string)[]
+}
+export interface StepViewChecklistItemType{
+  label: string,
+  /**
+   * Condição que marca o item como concluído. Aceita [$flow_data:] para o \
+   * registro salvo e [$] para o que está sendo preenchido em tela.
+   **/
+  condition: string,
+  /** Texto exibido quando pendente. default: Adicionar… */
+  action_label?: string
+}
+export interface StepViewChecklistType extends StepViewBaseType{
+  type: 'checklist',
+  items: StepViewChecklistItemType[],
+  /** Exibe contagem e barra de progresso no topo. default: true */
+  show_progress?: boolean
 }
 export interface StepViewListType extends StepViewBaseType{
   id: string,
   type: 'list',
   required?: boolean
 }
-export type StepViewAttrMaskType = 'none' | 'alert-danger' | 'alert-warning' | 'alert-info' | 'alert-light' | 'alert-success' | 'progress-bar' | 'code';
+export type StepViewAttrMaskType = 'none' | 'alert-danger' | 'alert-warning' | 'alert-info' | 'alert-light' | 'alert-success' | 'progress-bar' | 'code' | 'fieldset';
 export const stepViewAttrMaskType : Record<StepViewAttrMaskType, string>= {
   'none':          'Sem máscara',
   'alert-danger':  'Alerta Perigo (Vermelho)',
@@ -172,7 +283,8 @@ export const stepViewAttrMaskType : Record<StepViewAttrMaskType, string>= {
   'alert-light':   'Alerta Leve (Cinza Claro)',
   'alert-success': 'Alerta Sucesso (Verde)',
   'progress-bar':  'Barra de Progresso',
-  'code':          'Código'
+  'code':          'Código',
+  'fieldset':      'Separador de Seção'
 }
 
 export interface StepViewDescriptionOrHtmlType extends StepViewBaseType{
@@ -194,6 +306,8 @@ export interface StepViewDescriptionOrHtmlType extends StepViewBaseType{
    * dois números separados por virgula(,)
    */
   mask?: StepViewAttrMaskType,
+  /** Ícone ao lado do título — válido só para `mask: 'fieldset'`. */
+  icon?: AvailableIcons,
   condition_mask?: {
     type: StepViewAttrMaskType,
     condition: string
@@ -287,7 +401,16 @@ export interface StepActionApproverControlType {
   confirm?: StepActionConfirmType,
   append_values?: Record<string, {
     value: any
-  }>
+  }>,
+  /** Utilize main_item para acessar valores do item principal \
+   * Utilize main_item.is_main_selected para verificar se o item principal foi selecionado \
+   */
+  alter_main?: {
+    condition: string,
+    name: string,
+    value: string,
+    filter_condition?: string
+  }
 }
 export interface IActNotification {
   notify: string,

@@ -1,3 +1,4 @@
+import moment from "moment";
 import { StringConditionalTypes } from "..";
 import { getRecursiveValue, replaceAll } from "./recursive-datas";
 
@@ -503,6 +504,26 @@ export const checkStringConditional = (strConditional: string, datas: Record<str
                     if (!Array.isArray(arr)) value = typeof arr === 'string' ? String(arr.length) : '';
                     else value = String(arr.length);
                     break;
+                  case '@isMonthYear':
+                    const stringPatternIsMonthYear = `__${code}(${param})__`;
+
+                    if(!param){
+                      console.error(`[helper: ${code}] Valores inválidos`);
+                      value = replaceAll(value, stringPatternIsMonthYear, '');
+                      break;
+                    }
+                    
+                    const mY = getRecursiveValue(param, { data: datas });
+
+                    const isMY = moment(mY, [
+                      'MM/YYYY',
+                      'MM-YYYY',
+                      'YYYY-MM'
+                    ], true).isValid();
+
+                    
+                    value = replaceAll(value, stringPatternIsMonthYear, String(isMY));
+
                   default: console.error(`[helper: ${code}] Helper inválido ou ainda não possui tratamento`); break;
                 }
               });
@@ -677,7 +698,7 @@ const parseStrcOperatorToMongoDBOperator = (op: StrcOperators, value: string) =>
         'Não á suporte para operadores de maior ou menor na comparação de tamanho do mongodb'
       )
       return { $size: Number(value) };
-    case 'contains': value;
+    case 'contains': return { $regex: value };
     case 'like': return { $regex: value };
     case 'likei': return { $regex: value, $options: 'i' };
     case 'nlike': return { $not: { $regex: value } };
@@ -1272,6 +1293,53 @@ export const handleAndReplaceSyncCodeHelpers = (value: string, data: any) : any 
     for (const [code, param, parsedParams] of extractedContents) {
       switch (code) {
         case '@now': returnValue = handleCodeHelper__now(returnValue, code, param); break;
+        case 'date':
+          if(!param || !parsedParams || parsedParams.length < 2) return '';
+
+          const operator = param.slice(parsedParams[0].length, parsedParams[0].length + 1);
+          const finalModifier = parsedParams[parsedParams.length - 1].slice(-1);
+
+          let increment = ((increments: string[], operator: string[]) : string | number => {
+            let values = [];
+
+            if(increments.length !== operator.length + 1) return '';
+
+            for(const incr of increments){
+              let v : any = incr;
+              if(typeof incr === 'string' && incr.includes('@[')) v = getRecursiveValue(incr.slice(2,-1), { data });
+
+              if(v == undefined || v == '' || isNaN(Number(v))) return '';
+              v = Number(v);
+
+              values.push(v);
+            }
+
+            const finalValue = values.reduce((acc, curr, index) => {
+              if(index === 0) return curr;
+              const op = operator[index - 1];
+              switch(op) {
+                case '+': return acc + curr;
+                case '-': return acc - curr;
+                case '*': return acc * curr;
+                case '/': return acc / curr;
+                default: return acc;
+              }
+            }, 0);
+            if(isNaN(finalValue)) return '';
+            return finalValue;
+          })([
+            ...parsedParams.slice(1, -1),
+            parsedParams[parsedParams.length - 1].slice(0, -1)
+          ], param.slice(parsedParams[0].length+1).match(/[+\-*\/]/g) ?? []);
+
+
+          const dateString = parsedParams[0].includes('@[') ? getRecursiveValue(parsedParams[0].slice(2,-1), { data }) : '';
+          
+          if(!increment || !dateString) return '';
+
+          const modifier = `${operator}${increment}${finalModifier}`;
+
+          return modifyDate(dateString, modifier, false);
         case 'sum':
           if(!param) throw new Error(errorRequiredParam(code))
 
@@ -1364,6 +1432,69 @@ export const handleAndReplaceSyncCodeHelpers = (value: string, data: any) : any 
           });
           break;
         case '@nowObject': returnValue = new Date() as any; break;
+        case 'dateDiff': {
+          if (!param) throw new Error(errorRequiredParam(code));
+          const fields = param.split(',').map((field) => field.trim());
+
+          if (fields.length < 2 || fields.length > 3 || fields.some((field) => !field)) {
+            throw new Error('O codehelper dateDiff exige data inicial e data final, e aceita um incremento opcional');
+          }
+          const increment = fields[2] !== undefined ? Number(fields[2]) : 0;
+          if (!Number.isFinite(increment)) {
+            throw new Error('O incremento do codehelper dateDiff deve ser numérico');
+          }
+          const resolveDate = (field: string): Date | null => {
+            // Aceita tanto campo quanto @[campo].
+            const path =
+              field.startsWith('@[') && field.endsWith(']')
+                ? field.slice(2, -1)
+                : field;
+
+            const value = getRecursiveValue(path, { data });
+
+            if (value === undefined || value === null || value === '') {
+              return null;
+            }
+
+            const date =
+              value instanceof Date
+                ? new Date(value.getTime())
+                : typeof value === 'string'
+                  ? new Date(
+                      /^\d{4}-\d{2}-\d{2}$/.test(value)
+                        ? `${value}T00:00:00`
+                        : value
+                    )
+                  : null;
+
+            return date && !Number.isNaN(date.getTime()) ? date : null;
+          };
+
+          const startDate = resolveDate(fields[0]);
+          const endDate = resolveDate(fields[1]);
+
+          if (!startDate || !endDate) {
+            returnValue = '';
+            break;
+          }
+
+          // Compara os dias do calendário, desconsiderando o horário.
+          // UTC evita diferenças causadas por dias com horário de verão.
+          const startDay = Date.UTC(
+            startDate.getFullYear(),
+            startDate.getMonth(),
+            startDate.getDate()
+          );
+
+          const endDay = Date.UTC(
+            endDate.getFullYear(),
+            endDate.getMonth(),
+            endDate.getDate()
+          );
+
+          returnValue = Math.round((endDay - startDay) / (24 * 60 * 60 * 1000)) + increment;
+          break;
+        }
         default: 
           returnValue = 1;
           if(avHandleCodeHelpers.includes(code)){
@@ -1390,6 +1521,50 @@ export const handleAndReplaceSyncCodeHelpers = (value: string, data: any) : any 
   }
 
   return returnValue;
+}
+export const modifyDate = (dateString: string, modifier: string, restrict = true) => {
+  const isBrazilian = /^\d{2}[/-]\d{2}[/-]\d{4}$/.test(dateString);
+  const isAmerican = /^\d{4}[/-]\d{2}[/-]\d{2}$/.test(dateString);
+
+  if (!isBrazilian && !isAmerican) {
+    if(restrict) throw new Error(`Formato de data inválido: ${dateString}`);
+    return '';
+  }
+
+  // Identifica o separador utilizado
+  const separator = dateString.includes('/') ? '/' : '-';
+
+  // Monta o formato do Moment
+  const format = isBrazilian
+    ? `DD${separator}MM${separator}YYYY`
+    : `YYYY${separator}MM${separator}DD`;
+
+  const date = moment(dateString, format, true);
+
+  if (!date.isValid()) {
+    if(restrict) throw new Error(`Data inválida: ${dateString}`);
+    return '';
+  }
+
+  // Valida o modificador: +1d, -2m, +10y, etc.
+  const match = modifier.match(/^([+-])(\d+)([dmy])$/i);
+
+  if (!match) {
+    if(restrict) throw new Error(`Modificador inválido: ${modifier}`);
+    return ''
+  }
+
+  let [, operation, amountString, unit] = match;
+
+  unit = unit.toLowerCase();
+  if(unit === 'm') unit = 'M';
+  
+  const amount = Number(amountString);
+  const value = operation === '+' ? amount : -amount;
+
+  date.add(value, unit as any);
+
+  return date.format(format);
 }
 export const isMatchCaseInsensitiveWithoutAccentuation = (matchs: string[], value: string) => {
   const normalizeText = (text: string) => (
@@ -1423,7 +1598,12 @@ export const handleLinearArithmetic = (params: string, data: any) => {
     let parsed = v.trim();
 
     if (isNaN(Number(parsed))) {
-      const newValue = getRecursiveValue(parsed, { data });
+      let newValue = getRecursiveValue(parsed, { data });
+
+      if(
+        typeof newValue === 'string' &&
+        newValue.includes('R$')
+      ) newValue = unmaskMoney(newValue);
 
       if (isNaN(Number(newValue))) {
         throw new Error(`O valor "${parsed}" não é um número e não pôde ser resolvido a partir dos dados`);
@@ -1454,3 +1634,13 @@ export const handleLinearArithmetic = (params: string, data: any) => {
 
   return finalResult;
 };
+
+export const unmaskMoney = (value: string) : number | undefined => {
+  const unmasked = typeof value === 'string' && value.includes('R$') ? Number(
+    String(value ?? '').replace('R$ ', '')
+      .replace(/\./g, '')
+      .replace(',','.')
+  ) : Number(value)
+
+  return isNaN(unmasked) ? undefined : unmasked;
+}

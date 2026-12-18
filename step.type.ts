@@ -1,4 +1,5 @@
 import { AvailableWorkflowStatusType, ConfigViewModeColumnsType, ItemOrViewOrWidgetOrIntegration, StepActionConfirmType, StepActionType, StepTriggerType, TargetModeType, ThemeColorType, WorkflowConfigActionsType, WorkflowType } from "."
+import { AvailableIcons } from "./icon.type";
 import { AvailableTriggerEffects } from "./workflow.config.triggers.type";
 
 export type ExecuteDescriptionType = '@create' | '@update' | '@delete' | '@always';
@@ -170,7 +171,9 @@ export interface StepTypeRules{
     exception?: 'ability-check-dates',
     data?: any
   },
-  badges?: BadgeType[]
+  badges?: BadgeType[],
+  /** Utilizado para bloquear a etapa no painel de atividades. */
+  no_activities?: boolean,
 }
 export interface StepSlaType{
   /** Tempo esperado de permanência em uma etapa */
@@ -227,46 +230,99 @@ export interface StepType{
     step_links?: Array<{
       to: string,
       tooltip?: string,
-      is_current?: boolean
+      is_current?: boolean,
+      disabled?: boolean
     }>,
-    classNames?: {
-      /** SLIDEOVER quando a página é renderizada no Executer */
-      slide?: {
-        /** DIV que abraça todo conteúdo */
-        wrapper?: string,
-        /** DIV que abraça o corpo do slideover */
-        container?: string,
-      }
-      /** DIV que abraça todo o conteúdo da etapa */
-      wrapper?: string,
-      /** FORM que contem os itens, os botões, e os select searcheds */
-      form?: string,
-      /** DIV que abraça apenas os itens */
-      container?: string,
-      /** Classe personalizada por item ```{ item-key: string }``` */
-      items?: Record<string, {
-        wrapper?: string,
-        /** Apenas alguns itens, como o group collapse tem suporte ao container */
-        container?: string,
-        label?: string,
-        /** Válido apenas quando o item é do tipo table */
-        tr?: string,
-        /** Válido para tabelas como Horizontal Table */
-        th?: string,
-        /** Estilizações condicionais ```{ strc: { ...options } }``` */
-        conditional?: Record<string, { wrapper?: string, container?: string, tr?: string }>
-      }>,
-      footer?: {
-        container?: string,
-        buttons?: string
-      }
-    },
+    classNames?: StepPageClassNames,
     /** Se true, irá adicionar um asterísco em todos campos obrigatórios */
-    asterisk_when_required?: boolean
+    asterisk_when_required?: boolean,
+    sticky_top?: boolean,
+    /** Se true, o slide-over não volta ao topo ao salvar ou atualizar o registro */
+    prevent_scroll_top?: boolean,
+    omit_navbar?: boolean,
+    omit_title?: boolean,
+    /** Substitui o título do slide-over, que por padrão é o título da etapa */
+    custom_title?: string,
+    /**
+     * Controla onde o bloco de ações é renderizado. Sem esta configuração, \
+     * as ações seguem no rodapé e sem possibilidade de recolher.
+     **/
+    setting_actions?: {
+      /**
+       * default: bottom
+       * - bottom: bloco de ações empilhado no rodapé, ocupando a largura total.
+       * - header: ações compactas ao lado do título do slide-over. As \
+       * excedentes(além de max_visible_actions) vão para um menu dropdown.
+       **/
+      render_in?: 'bottom' | 'header',
+      /**
+       * Quantidade de ações da etapa exibidas diretamente. As excedentes vão \
+       * para um menu. Sem esta configuração, todas são exibidas.
+       **/
+      max_visible_actions?: number
+    },
+    /**
+     * Exibe o progresso do registro dentro do fluxo. Etapas stateless nunca \
+     * entram na contagem, por não fazerem parte do funil.
+     **/
+    progress_flow?: {
+      /** Ids de etapas que não entram na contagem(ex: perdido, standby) */
+      exclude_steps?: string[],
+      /** Exibe qual é a próxima etapa */
+      show_next_step?: boolean,
+      /** Exibe há quanto tempo o registro está na etapa atual */
+      show_changed_step_at?: boolean,
+      /** Exibe o nome da etapa atual */
+      show_step_title?: boolean
+    },
+    /**
+     * Barra horizontal segmentada com as sub-etapas da macro atual etapa
+     **/
+    sub_steps_progress?: {
+      steps: {
+        /** Status que representam essa sub-etapa */
+        statuses: string[],
+        /** Rótulo exibido abaixo da célula */
+        label: string,
+        icon?: AvailableIcons
+      }[]
+    },
   }
   /** VALIDO APENAS P/ ETAPAS NÃO STATELESS */
   sla?: StepSlaType,
   color?: ThemeColorType
+}
+export interface StepPageClassNames{
+  /** SLIDEOVER quando a página é renderizada no Executer */
+  slide?: {
+    /** DIV que abraça todo conteúdo */
+    wrapper?: string,
+    /** DIV que abraça o corpo do slideover */
+    container?: string,
+  }
+  /** DIV que abraça todo o conteúdo da etapa */
+  wrapper?: string,
+  /** FORM que contem os itens, os botões, e os select searcheds */
+  form?: string,
+  /** DIV que abraça apenas os itens */
+  container?: string,
+  /** Classe personalizada por item ```{ item-key: string }``` */
+  items?: Record<string, {
+    wrapper?: string,
+    /** Apenas alguns itens, como o group collapse tem suporte ao container */
+    container?: string,
+    label?: string,
+    /** Válido apenas quando o item é do tipo table */
+    tr?: string,
+    /** Válido para tabelas como Horizontal Table */
+    th?: string,
+    /** Estilizações condicionais ```{ strc: { ...options } }``` */
+    conditional?: Record<string, { wrapper?: string, container?: string, tr?: string }>
+  }>,
+  footer?: {
+    container?: string,
+    buttons?: string
+  }
 }
 export interface StepHistoryDescriptionType{
   execute: ExecuteDescriptionType,

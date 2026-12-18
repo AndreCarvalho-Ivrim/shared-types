@@ -1,3 +1,4 @@
+import { AvailableIcons } from "./icon.type";
 import { NotificationPreferenceByType } from "./notification.type";
 import { WorkflowConfigType } from "./workflow.config.type";
 
@@ -28,8 +29,11 @@ export interface WorkflowType{
   title: string,
   description: string,
   index?: number,
+  home_icon?: AvailableIcons | null,
   user_id: string,
   payment_status?: 'up-to-date' | 'expired',
+  /** Slug da capa exibida quando o fluxo está bloqueado. */
+  cover?: string,
   active: boolean,
   hidden?: boolean,
   restrict?: boolean,
@@ -38,6 +42,8 @@ export interface WorkflowType{
   config?: WorkflowConfigType,
   template?: string,
   template_params?: any,
+  /** Percentual (0–100) de configuração do fluxo, gravado pela fn-exception do Assistente ISAC. */
+  setting_percentual?: number,
   resume?: {
     permissions?: WorkflowConfigType['permissions'],
     integrations?: { email?: boolean, chatbot?: boolean, sms?: boolean, whatsapp?: boolean },

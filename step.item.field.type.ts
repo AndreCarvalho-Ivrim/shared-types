@@ -1,6 +1,6 @@
 import { ConfigViewModeColumnsType, ItemOrViewOrWidgetOrIntegration } from ".";
 
-export type StepItemAttrTypeType = 'text' | 'textarea' | 'select' | 'select-multiple' | 'radio' | 'checkbox' | 'date' | 'file' |  'file-multiple' |  'group-collapse' | 'custom' | 'datetime';
+export type StepItemAttrTypeType = 'text' | 'textarea' | 'select' | 'select-multiple' | 'radio' | 'checkbox' | 'date' | 'file' |  'file-multiple' |  'group-collapse' | 'custom' | 'datetime' | 'select-details';
 export const stepItemAttrTypeFormatted : Record<StepItemAttrTypeType,string> = {
   text: 'Entrada de Texto',
   textarea: 'Entrada de Texto Grande',
@@ -13,10 +13,11 @@ export const stepItemAttrTypeFormatted : Record<StepItemAttrTypeType,string> = {
   file: 'Upload de Arquivo',
   'file-multiple': 'Upload de Multiplos Arquivos',
   'group-collapse': 'Grupo de Campos Intercalável',
-  custom: 'Customizado'
+  custom: 'Customizado',
+  'select-details': 'Entrada de Seleção com Detalhes'
 };
 
-export type StepItemAttrMaskType = 'email' | 'number' | 'money' | 'cpf' | 'cnpj' | 'cpf-cnpj' | 'cep' | 'phone' | 'uppercase';
+export type StepItemAttrMaskType = 'email' | 'number' | 'money' | 'cpf' | 'cnpj' | 'cpf-cnpj' | 'cep' | 'phone' | 'uppercase' | 'navbar';
 export const stepItemAttrMaskType : Record<StepItemAttrMaskType,string> = {
   email: 'E-mail',
   number: 'Número',
@@ -27,6 +28,8 @@ export const stepItemAttrMaskType : Record<StepItemAttrMaskType,string> = {
   cep: 'CEP',
   phone: 'Telefone',
   uppercase: 'Letras Maiúsculas',
+  /** Apenas para radio: renderiza as opções como barra de navegação */
+  navbar: 'Barra de Navegação',
 };
 export type StepItemAttrMaskDynamicType = {
   type: 'number',
@@ -60,10 +63,22 @@ export interface ValueAndNameStringType{
   name: string,
   condition?: string,
   /**
+   * Cor de um badge/indicador exibido no início da opção (select).
+   * Tem prioridade sobre o `options_color` do item.
+   */
+  color?: ThemeColorType,
+  /**
+   * Gates da opção: se alguma `condition` for satisfeita, a opção fica
+   * **desabilitada** (visível, não selecionável) e mostra a `message` num
+   * tooltip ao passar o mouse num ícone.
+   */
+  disabled_if?: { condition: string, message: string }[],
+  /**
    * Adicione outras chaves com o prefix outhers. para que a seleção \
    * gere o preenchimento de um campo adjacente.
    */
   [key: string]: any,
+  description?: string,
   disabled?: {
     disabled: boolean;
     condition?: string;
@@ -73,6 +88,41 @@ export interface ValueAndNameStringType{
 export interface IDefaultValue{
   value: any,
   condition: string
+}
+export interface IDynamicEntityQueryExtend {
+  /** Propriedade que armazenará o resultado no objeto local. */
+  ref: string;
+  entity: string;
+
+  /** Futuramente, poderá suportar o modo find-many. */
+  mode: "find-one";
+
+  /**
+   * Suporta code-helpers e shortcodes:
+   * - <variável>: busca no observer.
+   * - flow_data:<variável>: busca no flow-data.
+   * - extends:<ref.variável>: busca nos dados do extends.
+   */
+  query: any;
+  break_if_empty?: boolean;
+}
+
+export interface IDynamicEntityQuery {
+  condition?: string;
+
+  /**
+   * Requisições adicionais cujos resultados ficam disponíveis
+   * em um objeto local para injeção na query principal.
+   */
+  extends: IDynamicEntityQueryExtend[];
+
+  /**
+   * Suporta code-helpers e shortcodes:
+   * - <variável>: busca no observer.
+   * - flow_data:<variável>: busca no flow-data.
+   * - extends:<ref.variável>: busca nos dados do extends.
+   */
+  query: any;
 }
 export interface StepItemType{
   key: string,
@@ -84,6 +134,13 @@ export interface StepItemType{
   placeholder?: string,
   subtitle?: string,
   options?: ValueAndNameStringType[],
+  /**
+   * Exibe um badge colorido no início de cada opção do select, reaproveitando o
+   * mapa valor→cor de uma coluna dos view_modes (mantido pela Gestão Visual).
+   * Notação: `@view-mode:<id-da-coluna>` (ex.: `@view-mode:status`).
+   * Uma opção com `color` próprio sobrescreve esse mapa.
+   */
+  options_color?: string,
   /** a single_option deve existir em options,
    * quando essa opção for selecionada as outras serão deselecionadas
    * caso essa esteja selecionada e outra seja selecionada essa será deselecionada  */
@@ -120,7 +177,16 @@ export interface StepItemType{
     * Exemplo: '18:00'
     */
     maxHour?: `${number}${number}:${number}${number}`
-    minuteStep?: number
+    minuteStep?: number,
+    /**
+     * Válido apenas para file-multiple
+     */
+    file_accept?: AvailableFileAccept[],
+    /**
+     * Válido apenas para file-multiple. Arquivos privados só podem ser acessados por usuários logados da empresa.
+     * Quando omitido, usa a privacidade padrão da galeria (public).
+     */
+    privacy?: 'public' | 'private',
     render?: string,
     switch_render?: string[],
     /**
@@ -163,7 +229,11 @@ export interface StepItemType{
     */
     hidden?: boolean | string,
     // Valida CNPJ
-    validate_cnpj?: boolean,
+    validate_cnpj?: boolean | string,
+    // Valida CPF
+    validate_cpf?: boolean | string,
+    // Valida CPF ou CNPJ
+    validate_cpf_cnpj?: boolean | string,
   },
   observer?: boolean,
   items?: ItemOrViewOrWidgetOrIntegration[],
@@ -181,6 +251,7 @@ export interface StepItemType{
      * - \@cep-autocomplete: Autocomplete de CEP
      * - \@options: A lista será determinada no options do item
      * - \@fn-exception:\<variation\>: Chamará uma exceção do backend. Caso queira passar parametros, use a prop 'data'
+     * - \@flow-data:\<path-on-flow-data\>: Usuário uma propriedade de dentro do próprio flow-data para gerar as opções
      */
     name: string,
     /**
@@ -193,14 +264,16 @@ export interface StepItemType{
      * autocomplete.response => field to fill
      * ```
      * interface ToFillOnSelect{
-     *   // Valor mostrado na option do select
+     *   // Valor mostrado na option do select 
      *   name: '<path-na-resposta>',
      *   // Valor no value da option do select
      *   value: '<path-na-resposta>',
      *   // Gerar preenchimento em outros campos, com base no selecionar
      *   [outhers.<path-no-flow-data>]?: '<path-na-resposta>'
      * }
+     * // * (caso seja um array primitivo pode usar o valor this para se referir ao próprio conteúdo)
      * ```
+     * 
      * 
      * Quando autocomplete do tipo \@cep, o segundo parametro do record será \
      * o id dos campos que serão preenchidos, com o primeiro parametro tendo \
@@ -242,16 +315,57 @@ export interface StepItemType{
     filter_condition?: string,
     /** Adiciona uma opção no final para adicionar registro na base  informada */
     add_more_options?: boolean,
-    data?: any
+    data?: any,
+    /**
+     * Mensagem que será mostrada quando o autocomplete não retornar nenhum resultado.
+     */
+    empty_raw?: string | {
+      message: string,
+      /**
+       * Possui suporte as variáveis:
+       * - \@flow_actions : string[]
+       * - \@group_permission : string
+       * - \@can_add_more_options : boolean
+       * - flow_data:\<variavel>
+       * - <variavel> (variáveis do observer)
+       **/
+      condition: string
+    }[],
+    /**
+     * Cada posição do array que não tiver condition ou a condition for verdadeira \
+     * ira agragar na query que será enviada na requisição da entidade dinâmica
+     **/
+    queries?: IDynamicEntityQuery[];
   },
-  customData?: StepItemCustomDataSettings | StepItemCustomDataEditableTable | StepItemCustomDataCepAutocomplete | StepItemCustomDataCheckboxInHierarchy | StepItemCustomDataNumberWithUnitOfMeasurement | StepItemCustomDataEditableTableInline | StepItemCustomJson | {
-    mode: '@select-multiple-and-prorating' | '@filter-options' | '@cluster-stores',
+  customData?: StepItemCustomDataSettings | StepItemCustomDataEditableTable | StepItemCustomDataCepAutocomplete | StepItemCustomDataCheckboxInHierarchy | StepItemCustomDataNumberWithUnitOfMeasurement | StepItemCustomDataEditableTableInline | StepItemCustomJson | StepItemCustomDataBudgetIndicator | StepItemCustomDataSpotSellingSummary | StepItemCustomDataSpotSellingCostTable | {
+    mode: '@select-multiple-and-prorating' | '@filter-options' | '@cluster-stores' | '@commercial-calculator' | '@network-array-table' | '@consult-ean',
     settings?: any
   },
+  /**
+   * "Edição Rápida": ao alterar o valor do campo, dispara uma request unitária
+   * para o backend (sem submeter o formulário) salvando só esse campo. Enquanto
+   * a request está em andamento o submit do formulário fica bloqueado.
+   * Suportado hoje em campos `select`.
+   */
+  quick_update?: QuickUpdateConfigType,
   is_expanded?: boolean
 }
-export type AvailableCustomItemModeType = '@select-multiple-and-prorating' | '@filter-options' | '@list' | '@editable-table' | '@checkbox-in-hierarchy' | '@link' | '@redirect-to' | '@json' | '@cluster-stores';
-export const availableCustomItemMode : AvailableCustomItemModeType[] = ['@select-multiple-and-prorating', '@filter-options', '@list', '@editable-table', '@checkbox-in-hierarchy', '@link', '@redirect-to', '@cluster-stores'];
+export type AvailableFileAccept = 'pdf';
+export interface QuickUpdateConfigType{
+  /** Nome da fn-exception que grava o campo. Default: `isac-quick-update`. */
+  exception?: string,
+  /**
+   * Ação (`flow_actions_permitted`) exigida para ENVIAR a request. Sem ela o
+   * campo ainda muda localmente (e vai junto no submit normal do formulário),
+   * mas nenhuma request unitária é disparada.
+   */
+  permission?: string,
+  /** Params estáticos extras enviados no body da request. */
+  additional_params?: Record<string, any>,
+}
+
+export type AvailableCustomItemModeType = '@select-multiple-and-prorating' | '@filter-options' | '@list' | '@editable-table' | '@checkbox-in-hierarchy' | '@link' | '@redirect-to' | '@json' | '@cluster-stores' | '@commercial-calculator' | '@budget-indicator' | '@spot-selling-summary' | '@spot-selling-cost-table' | '@switch' | '@tooltip';
+export const availableCustomItemMode : AvailableCustomItemModeType[] = ['@select-multiple-and-prorating', '@filter-options', '@list', '@editable-table', '@checkbox-in-hierarchy', '@link', '@redirect-to', '@cluster-stores', '@commercial-calculator', '@budget-indicator', '@spot-selling-summary', '@spot-selling-cost-table'];
 export interface StepItemCustomDataSettings{
   mode: '@list',
   settings: {
@@ -264,6 +378,8 @@ export interface StepItemCustomDataSettings{
       key: string,
       separator: string
     }
+    disable_separators?: boolean,
+    omit_label?: boolean,
   }
 }
 export interface StepItemCDETTableType extends ConfigViewModeColumnsType{
@@ -277,6 +393,13 @@ export interface StepItemCustomDataEditableTable{
     initial_value?: Record<string, any>[],
     readonly_if_fillable?: boolean,
     addable?: boolean,
+    /**
+     * - table(default): linhas clicáveis, botão "+" no rodapé.
+     * - card: cada registro num card(primeira coluna em negrito, as \
+     * demais numa linha de apoio), com busca e botão de adicionar no \
+     * header — mesmo padrão da tela de Cliente do Gerenciador Comercial.
+     **/
+    variant?: 'table' | 'card',
     /**
      * Dividir uma coluna em N colunas, para acessar objeto interno
      */
@@ -307,6 +430,8 @@ export interface StepItemCustomDataEditableTable{
     field_blacklist?: string[],
     disable_row_deletion?: boolean,
     disable_add_row?: boolean,
+    /** Remove as duas <hr> que separam o campo do resto do formulário(acima do label, abaixo do bloco) */
+    disable_separators?: boolean,
     restrictions?: EditableTableRestriction[]
   }
 }
@@ -391,4 +516,41 @@ export interface StepItemCustomDataNumberWithUnitOfMeasurement{
 export interface StepItemCustomJson{
   mode: '@json',
   settings: { hidden?: boolean }
+}
+export interface StepItemCustomDataBudgetIndicator{
+  mode: '@budget-indicator',
+  settings?: {
+    value_key?: string,
+    cost_centers_key?: string,
+    nature_key?: string,
+    nature_id_key?: string,
+    due_date_key?: string
+  }
+}
+export interface StepItemCustomDataSpotSellingSummary{
+  mode: '@spot-selling-summary',
+  settings: {
+    people_key: string,
+    materials_key: string,
+    equipments_key: string,
+    services_key?: string,
+    taxes_percent_key: string,
+    /** Chave do campo com o valor do faturamento */
+    billing_value_key: string,
+    cbs_percent_key?: string,
+    ibs_percent_key?: string
+  }
+}
+export interface StepItemCustomDataSpotSellingCostTable{
+  mode: '@spot-selling-cost-table',
+  settings: {
+    /** equipments/materials buscam itens da LPU vigente da matriz; free é digitado na linha */
+    variation: 'equipments' | 'materials' | 'free',
+    /** Datas da atividade, usadas para calcular as diárias (equipments) */
+    start_date_key?: string,
+    end_date_key?: string,
+    client_vertical_key?: string,
+    /** Exibe a coluna de quantidade na variação free (default: true) */
+    with_quantity?: boolean
+  }
 }

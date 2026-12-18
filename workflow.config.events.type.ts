@@ -61,6 +61,8 @@ export interface ReplicateFlowDataRelateType{
   id: string,
   /**
    * Por padrão a referência trará o _id
+   * 
+   * ```{ 'prop-to-save': 'ref-value' }```
    */
   resume?: Record<string, string>
 }
@@ -89,11 +91,33 @@ export interface ReplicateFlowDataType{
    * adicione ```_inner_data``` na ```ref```.
    **/
   inner_data?: Record<string, any>[],
-  /** Campo referência para replicação */
+  /**
+   * Campo referência para replicação, podendo ser um array ou number(que será usado \
+   * Array.from({ length: number }) para converter em array)
+   **/
   ref: string,
+  /**
+   * Por padrão a função limpa o campo utilizado para gerar as replicações, \
+   * mas caso esta opção seja marcada como true, o valor será mantido
+   */
+  keep_ref_value?: boolean
   /** 
    * { 'campo-replicado': 'destino-do-campo' }
-   * Utilize _parent na 'campo-replicado' para referenciar o flowData principal
+   * 
+   * 
+   * **Utilitários**
+   *
+   * - A referência considera valores dentro do array, e para acessar valores fora \
+   * do array utilize _parent na 'campo-replicado'.
+   * - Você pode usar '_' para passar o conteúdo inteiro da posição (caso o valor da \
+   * posição for undefined será considerado o valor 0).
+   * - No valor 'destino-do-campo' você pode usar o prefixo '+' para concatenar valores \
+   * de string ou number com o index do loop.
+   * - No valor 'destino-do-campo' você pode declarar outras agregações como de data com \
+   * a notação ```{ '-- key --': '(date:+1m)target' }```. Neste exemplo buscaria uma data \
+   * e somaria o valor de 1 mês.
+   * - No key 'campo-replicado' você pode iniciar a string com o prefixo '?' para que só \
+   * seja adicionado o valor caso a referência seja um valor válido
    * */
   replace: Record<string, string>
   effects?: ReplicateFlowDataEffectType[],
@@ -305,7 +329,11 @@ export interface SendWhatsappMessagesEvent{
    * o conteúdo na prop value. Se passar static = false, o value continuará sendo usado para ref \
    * do flowData
    **/
-  dynamic_contact_data?: Record<string, string | SendWhatsappMessageDynamicContactDataValue>
+  dynamic_contact_data?: Record<string, string | SendWhatsappMessageDynamicContactDataValue>,
+  data_exception?: {
+    exception: string,
+    additional_datas?: Record<string, any>
+  }
 }
 export interface SendWhatsappMessageDynamicContactDataValue{
     static: boolean,
@@ -454,3 +482,61 @@ export interface RelationshipWithFlowEntityEventEffect{
       always?: Record<string, any>
     }
   }
+
+/**
+ * Interpretação de documento via N8N, persistindo na linha da FlowEntity
+ * (não no FlowData do cliente). Paths de leitura/gravação vêm em `params`.
+ *
+ * Exemplo flat (IA Tax): url_path = "url", path_to_save_interpretation = "ai_interpretation"
+ */
+export interface InterpretDocumentEventType {
+  /** URL base do N8N. Ex: https://ivrim.app.n8n.cloud */
+  baseUrl: string;
+  /** Bearer token para autenticação no webhook N8N */
+  token?: string;
+  /** Path do webhook. Ex: /webhook/nf-analysis */
+  path: string;
+  /**
+   * Valor do campo tipo_documento no formulário do N8N.
+   * Vazio em /webhook/nf-analysis: o evento usa a extensão (pdf ou xml).
+   * Em /webhook/financial-statements: obrigatório e só livro_caixa, dre ou balanco.
+   */
+  tipo_documento?: string;
+  /** Workflow dono da entity */
+  flow_id: string;
+  /** Chave da entity (ex.: sales_records) */
+  entity_key: string;
+  /** _id da linha do documento na entity */
+  document_id: string;
+  /**
+   * Ajuste opcional do JSON antes de gravar o sucesso.
+   * Só existe na chamada em runtime; não faz parte da config persistida do workflow.
+   * A falha não passa por aqui.
+   */
+  normalizeInterpretation?: (interpretation: unknown) => unknown;
+  /** De onde ler o arquivo dentro do `data` (row da entity) */
+  file: {
+    /** Caminho até a URL do arquivo. Ex: url */
+    url_path: string;
+    /** Caminho até o nome do arquivo (opcional). Default: documento.pdf */
+    filename_path?: string;
+  };
+  effects: {
+    success: {
+      /** Onde gravar a interpretação retornada pelo N8N */
+      path_to_save_interpretation: string;
+      /** Onde gravar o status (opcional) */
+      path_to_save_status?: string;
+      /** Valor do status em sucesso. Default: completed */
+      status_value?: string;
+    };
+    fail: {
+      /** Onde gravar a mensagem de erro (opcional) */
+      path_to_save_error?: string;
+      /** Onde gravar o status (opcional) */
+      path_to_save_status?: string;
+      /** Valor do status em falha. Default: error */
+      status_value?: string;
+    };
+  };
+}

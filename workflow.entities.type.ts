@@ -21,13 +21,23 @@ interface FlowEntityDataFilters {
 }
 export type FlowEntitySchemaTypes = "text" | "textarea" | "number" | "date" | "money" | "file" | "file-image" | "boolean" | "select" | "select-multiple" | "any" | "custom" | 'time' | 'file-multiple';
 export const availableFlowEntitySchema : FlowEntitySchemaTypes[] = ["text", "textarea", "number", "date", "money", "file", "file-image", "boolean", "select", "select-multiple", "any"];
-export const availableFlowEntityMasks : Array<FlowEntitySchemaInfo['mask']> = ['email', 'cpf', 'cnpj', 'cpf-cnpj', 'cep', 'phone', 'url', 'whatsapp-md'];
+export const availableFlowEntityMasks : Array<FlowEntitySchemaInfo['mask']> = ['email', 'cpf', 'cnpj', 'cpf-cnpj', 'cep', 'phone', 'url', 'whatsapp-md', 'uppercase-nfd'];
+export interface FlowEntityUpdatedByUser {
+  _user_id: string,
+  _updated_at: Date,
+  origin?: string,
+}
 export interface FlowEntitySubSchema{
   type: 'sub-schema',
   label: string,
   placeholder: string,
   schema: Record<string, FlowEntitySubSchema | FlowEntitySchemaInfo>,
   required?: boolean,
+  /**
+   * Torna o campo obrigatório apartir do momento em que já foi preenchido anteriormente. \
+   * impedindo que uma vez preenchido, o campo não possa ser esvaziado.
+   */
+  required_once_filled?: boolean,
   observer?: boolean,
   /** Restrições de dados */
   restrictions?: {
@@ -56,6 +66,15 @@ export interface FlowEntitySchemaInfoRule{
   render?: string,
   min?: number,
   max?: number,
+  /**
+   * - \@today: Minimo hoje com precisão de dia
+   * - \@now: Minimo com precisão de segundos
+   * - \@tomorrow: Amanhã
+   * - -2d ou +2d (menos ou mais de dois dias)
+   */
+  minDate?: '@today' | '@now' | '@tomorrow' | string,
+  /** Segue a mesma regra do minDate */
+  maxDate?: '@today' | '@now' | '@tomorrow' | string,
   step?: number,
   hidden?: 'visualization' | 'edition' | 'visualization-and-edition'
 }
@@ -71,7 +90,7 @@ export interface FlowEntitySchemaInfo{
    * front-end, e não permite atualização, apenas sobreescrita. Além \
    * de ter recursos de geração de token automática
    */
-  mask?: 'email' | 'cpf' | 'cnpj' | 'cpf-cnpj' | 'cep' | 'phone' | 'url' | 'whatsapp-md' | 'image-url' | 'hidden' | 'iframe' | 'access-token' | 'percent',
+  mask?: 'email' | 'cpf' | 'cnpj' | 'cpf-cnpj' | 'cep' | 'phone' | 'url' | 'whatsapp-md' | 'image-url' | 'hidden' | 'iframe' | 'access-token' | 'percent' | 'uppercase-nfd',
   condition_mask?: {
     type: StepViewAttrMaskType,
     condition: string,
@@ -95,6 +114,11 @@ export interface FlowEntitySchemaInfo{
     restricted?: boolean,
     /** Adiciona uma opção no final para adicionar registro na base  informada */
     add_more_options?: boolean,
+    /** Possibilidade de injetar opções (passam pelo filter_condition e pelo toFill) */
+    append_options?: {
+      mode: 'before' | 'after',
+      options: any[]
+    },
     /**
      * String condition, para filtrar os dados do autocomplete. \
      * Para acessar variáveis considere que:
@@ -104,9 +128,33 @@ export interface FlowEntitySchemaInfo{
      */
     filter_condition?: string,
     required_outhers?: string[],
+    /**
+     * Mensagem que será mostrada quando o autocomplete não retornar nenhum resultado.
+     */
+    empty_raw?: string | {
+      message: string,
+      /**
+       * Possui suporte as variáveis:
+       * - \@flow_actions : string[]
+       * - \@group_permission : string
+       * - \@can_add_more_options : boolean
+       * - flow_data:\<variavel>
+       * - <variavel> (variáveis do observer)
+       **/
+      condition: string
+    }[],
   }
   required: boolean,
+  /**
+   * Torna o campo obrigatório apenas se o registro já existente (antes desta atualização) \
+   * já possuía valor preenchido nele. Registros que nunca tiveram esse campo preenchido \
+   * continuam podendo ser salvos sem ele, mas depois de preenchido uma vez não pode mais \
+   * ser esvaziado.
+   */
+  required_once_filled?: boolean,
   unique?: boolean
+  /** Mensagem de erro exibida quando a validação de `unique` falhar. Se não informada, usa a mensagem genérica padrão. */
+  unique_error_message?: string
   rule?: {
     format_str?: {
       replace?: [string, string],
