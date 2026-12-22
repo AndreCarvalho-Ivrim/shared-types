@@ -477,7 +477,9 @@ export interface StepItemCustomDataEditableTableInline{
       export_sheet?: { name: string },
       import_sheet?: { name: string },
     },
-    editable_row_condition?: string
+    editable_row_condition?: string,
+    /** Colunas select em que a opção escolhida numa linha some das outras */
+    unique_columns?: string[]
   }
 }
 export interface StepItemCustomDataCepAutocomplete{
