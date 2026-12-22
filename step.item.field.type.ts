@@ -337,7 +337,7 @@ export interface StepItemType{
      **/
     queries?: IDynamicEntityQuery[];
   },
-  customData?: StepItemCustomDataSettings | StepItemCustomDataEditableTable | StepItemCustomDataCepAutocomplete | StepItemCustomDataCheckboxInHierarchy | StepItemCustomDataNumberWithUnitOfMeasurement | StepItemCustomDataEditableTableInline | StepItemCustomJson | StepItemCustomDataBudgetIndicator | StepItemCustomDataSpotSellingSummary | StepItemCustomDataSpotSellingCostTable | {
+  customData?: StepItemCustomDataSettings | StepItemCustomDataEditableTable | StepItemCustomDataCepAutocomplete | StepItemCustomDataCheckboxInHierarchy | StepItemCustomDataNumberWithUnitOfMeasurement | StepItemCustomDataEditableTableInline | StepItemCustomJson | StepItemCustomDataBudgetIndicator | StepItemCustomDataSpotSellingSummary | StepItemCustomDataSpotSellingCostTable | StepItemCustomDataQuotationMap | StepItemCustomDataPurchaseTriage | {
     mode: '@select-multiple-and-prorating' | '@filter-options' | '@cluster-stores' | '@commercial-calculator' | '@network-array-table' | '@consult-ean',
     settings?: any
   },
@@ -364,8 +364,8 @@ export interface QuickUpdateConfigType{
   additional_params?: Record<string, any>,
 }
 
-export type AvailableCustomItemModeType = '@select-multiple-and-prorating' | '@filter-options' | '@list' | '@editable-table' | '@checkbox-in-hierarchy' | '@link' | '@redirect-to' | '@json' | '@cluster-stores' | '@commercial-calculator' | '@budget-indicator' | '@spot-selling-summary' | '@spot-selling-cost-table' | '@switch' | '@tooltip';
-export const availableCustomItemMode : AvailableCustomItemModeType[] = ['@select-multiple-and-prorating', '@filter-options', '@list', '@editable-table', '@checkbox-in-hierarchy', '@link', '@redirect-to', '@cluster-stores', '@commercial-calculator', '@budget-indicator', '@spot-selling-summary', '@spot-selling-cost-table'];
+export type AvailableCustomItemModeType = '@select-multiple-and-prorating' | '@filter-options' | '@list' | '@editable-table' | '@checkbox-in-hierarchy' | '@link' | '@redirect-to' | '@json' | '@cluster-stores' | '@commercial-calculator' | '@budget-indicator' | '@spot-selling-summary' | '@spot-selling-cost-table' | '@switch' | '@tooltip' | '@quotation-map' | '@purchase-triage';
+export const availableCustomItemMode : AvailableCustomItemModeType[] = ['@select-multiple-and-prorating', '@filter-options', '@list', '@editable-table', '@checkbox-in-hierarchy', '@link', '@redirect-to', '@cluster-stores', '@commercial-calculator', '@budget-indicator', '@spot-selling-summary', '@spot-selling-cost-table', '@switch', '@tooltip', '@quotation-map', '@purchase-triage'];
 export interface StepItemCustomDataSettings{
   mode: '@list',
   settings: {
@@ -552,5 +552,38 @@ export interface StepItemCustomDataSpotSellingCostTable{
     client_vertical_key?: string,
     /** Exibe a coluna de quantidade na variação free (default: true) */
     with_quantity?: boolean
+  }
+}
+export interface StepItemCustomDataPurchaseTriage{
+  mode: '@purchase-triage',
+  settings: {
+    /** Base de itens do estoque (aceita "<flow_id>#<entity_key>"). Campos: code, description, status, available_balance, physical_balance, reserved_balance */
+    stock_entity: string,
+    /** Status considerado ativo na base. Default: Ativo */
+    active_status?: string
+  }
+}
+export interface StepItemCustomDataQuotationMap{
+  mode: '@quotation-map',
+  settings?: {
+    items_key?: string,
+    /** Considera só as linhas em que row[key] === value */
+    items_filter?: { key: string, value: string },
+    /** Usa row[quantity_key] como quantidade do item e ignora as linhas com valor ≤ 0 */
+    quantity_key?: string,
+    /** Mínimo de cotações antes de exigir justificativa de exceção (padrão 3) */
+    min_quotations?: number,
+    supplier_autocomplete?: {
+      entity: string,
+      map: {
+        name: string,
+        cnpj?: string,
+        contact?: string,
+        payment_term?: string,
+        status?: string
+      }
+    },
+    /** Mostra o último preço pago por item (vencedora mais recente da base, por código do estoque ou nome) */
+    last_price?: { entity: string }
   }
 }
