@@ -338,7 +338,7 @@ export interface StepItemType{
     queries?: IDynamicEntityQuery[];
   },
   customData?: StepItemCustomDataSettings | StepItemCustomDataEditableTable | StepItemCustomDataCepAutocomplete | StepItemCustomDataCheckboxInHierarchy | StepItemCustomDataNumberWithUnitOfMeasurement | StepItemCustomDataEditableTableInline | StepItemCustomJson | StepItemCustomDataBudgetIndicator | StepItemCustomDataSpotSellingSummary | StepItemCustomDataSpotSellingCostTable | StepItemCustomDataQuotationMap | StepItemCustomDataPurchaseTriage | {
-    mode: '@select-multiple-and-prorating' | '@filter-options' | '@cluster-stores' | '@commercial-calculator' | '@network-array-table',
+    mode: '@select-multiple-and-prorating' | '@filter-options' | '@cluster-stores' | '@commercial-calculator' | '@network-array-table' | '@consult-ean',
     settings?: any
   },
   /**
@@ -364,8 +364,8 @@ export interface QuickUpdateConfigType{
   additional_params?: Record<string, any>,
 }
 
-export type AvailableCustomItemModeType = '@select-multiple-and-prorating' | '@filter-options' | '@list' | '@editable-table' | '@checkbox-in-hierarchy' | '@link' | '@redirect-to' | '@json' | '@cluster-stores' | '@commercial-calculator' | '@budget-indicator' | '@spot-selling-summary' | '@spot-selling-cost-table' | '@quotation-map' | '@purchase-triage';
-export const availableCustomItemMode : AvailableCustomItemModeType[] = ['@select-multiple-and-prorating', '@filter-options', '@list', '@editable-table', '@checkbox-in-hierarchy', '@link', '@redirect-to', '@cluster-stores', '@commercial-calculator', '@budget-indicator', '@spot-selling-summary', '@spot-selling-cost-table', '@quotation-map', '@purchase-triage'];
+export type AvailableCustomItemModeType = '@select-multiple-and-prorating' | '@filter-options' | '@list' | '@editable-table' | '@checkbox-in-hierarchy' | '@link' | '@redirect-to' | '@json' | '@cluster-stores' | '@commercial-calculator' | '@budget-indicator' | '@spot-selling-summary' | '@spot-selling-cost-table' | '@switch' | '@tooltip' | '@quotation-map' | '@purchase-triage';
+export const availableCustomItemMode : AvailableCustomItemModeType[] = ['@select-multiple-and-prorating', '@filter-options', '@list', '@editable-table', '@checkbox-in-hierarchy', '@link', '@redirect-to', '@cluster-stores', '@commercial-calculator', '@budget-indicator', '@spot-selling-summary', '@spot-selling-cost-table', '@switch', '@tooltip', '@quotation-map', '@purchase-triage'];
 export interface StepItemCustomDataSettings{
   mode: '@list',
   settings: {

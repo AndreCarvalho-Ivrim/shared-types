@@ -82,6 +82,10 @@ export const hubRoutes = {
     },
     docs: {
       home: () => '/painel-adm/documentos'
+    },
+    licenses: {
+      manage: () => '/painel-adm/licencas/gerenciar',
+      service_available: () => '/painel-adm/licencas/servicos-disponiveis'
     }
   },
   icon: () => '/icones',
@@ -174,7 +178,9 @@ export type AvailableRegexUrls =
   '@isac_back:public_route(flow_id,variation)'                |
   '@hub:learning_center.home'                                 |
   '@hub:learning_center.show(id)'                             |
-  '@hub:admin_panel.docs.home' 
+  '@hub:admin_panel.docs.home'                                |
+  '@hub:admin_panel.licenses.manage'                          |
+  '@hub:admin_panel.licenses.service_available' 
 
 /**
  * *obs. Use handleRegexUrl('custom-url' as any) para ignorar o erro de tipagem.*
