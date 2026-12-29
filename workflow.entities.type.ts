@@ -86,6 +86,8 @@ export interface FlowEntitySchemaInfo{
   type: FlowEntitySchemaTypes,
   label: string,
   placeholder?: string,
+  /** Texto de ajuda exibido abaixo do input */
+  subtitle?: string,
   /**
    * Funcionalidades especificas de mascara:
    * - [whatsapp-md]: Lida com os padrões de formatação do whatsapp, \
