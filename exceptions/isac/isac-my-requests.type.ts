@@ -13,6 +13,7 @@ export interface MyRequestsFields{
   expected_delivery?: string,
   value?: string,
   track?: string,
+  request_type?: string,
 }
 
 export interface MyRequestsTimelineStep{
@@ -24,6 +25,8 @@ export interface MyRequestsConfig{
   fields: MyRequestsFields,
   requester_field?: string,
   timeline_steps: MyRequestsTimelineStep[],
+  /** Linha do tempo do pedido em lote (fields.request_type = 'Lote') */
+  lot_timeline_steps?: MyRequestsTimelineStep[],
   status_groups: Record<MyRequestsStatusGroup, string[]>,
   responsible_by_status?: Record<string, string>,
   hidden_tracks?: string[],
