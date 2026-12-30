@@ -4,10 +4,11 @@ import { WorkflowConfigFilterType } from "./workflow.config.type"
 
 /**
  * - money inclui o tratamento de casas decimais forçando duas casas
+ * - money-br é igual a money, porém altera o separador de casa decimal de ponto para vírgula
  * - primitive-arrays, considera um cenário de um array primitivo dentro de outro array(ex. Array<string[]>), \
  * realizando o merge, depois a concatenação com virgual
  * */
-export type ReportFormatTypes = 'date' | 'datetime' | 'money' | 'text' | 'boolean' | '@user(name)' | '@user(email)' | 'number' | 'primitive-arrays'
+export type ReportFormatTypes = 'date' | 'datetime' | 'money' | 'money-br' | 'text' | 'boolean' | '@user(name)' | '@user(email)' | 'number' | 'primitive-arrays'
 export type ReportAnalyticsSearchDynamicColumnType = {
   /**
    * - array-destructuring: Desestruturação de array, irá gerar as colunas dinamicamente, \
